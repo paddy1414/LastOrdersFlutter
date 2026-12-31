@@ -16,12 +16,16 @@ class BarCover extends StatelessWidget {
     super.key,
     required this.bar,
     required this.rating,
+    this.pictureUrl,
     this.distanceLabel = '',
     this.height = 200,
   });
 
   final Bar bar;
   final Rating rating;
+
+  /// Shown instead of the bar's own, if set.
+  final String? pictureUrl;
   final String distanceLabel;
 
   /// Grows if large text needs more room.
@@ -34,7 +38,10 @@ class BarCover extends StatelessWidget {
       alignment: Alignment.bottomLeft,
       children: [
         Positioned.fill(
-          child: BarImage(bar.pictureUrl, icon: placeIcon(bar.kind)),
+          child: BarImage(
+            pictureUrl ?? bar.pictureUrl,
+            icon: placeIcon(bar.kind),
+          ),
         ),
         const Positioned.fill(
           child: DecoratedBox(

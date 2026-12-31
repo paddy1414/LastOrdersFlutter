@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services.dart';
 import '../theme.dart';
 
 /// A bar's picture filling its space, or an icon when it has none or it won't
@@ -23,7 +24,9 @@ class BarImage extends StatelessWidget {
     );
     if (url.isEmpty) return fallback;
     return CachedNetworkImage(
-      imageUrl: url,
+      imageUrl: url.startsWith('http')
+          ? url
+          : '${Services.of(context).api.baseUrl}/$url',
       fit: BoxFit.cover,
       placeholder: (_, _) => fallback,
       errorWidget: (_, _, _) => fallback,

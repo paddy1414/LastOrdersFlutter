@@ -97,6 +97,23 @@ class ApiClient {
     await _post('ratings.php?${bar.query}', {'stars': stars}),
   );
 
+  /// Adds the user's photo of a place, replacing any they already added there.
+  Future<({String url, String credit})> addPhoto(
+    Bar bar,
+    Uint8List photo,
+  ) async {
+    final json = await _send(
+      'POST',
+      'photos?${bar.query}',
+      photo: photo,
+      timeout: const Duration(seconds: 60),
+    );
+    return (
+      url: json['pictureUrl'] as String,
+      credit: json['pictureCredit'] as String,
+    );
+  }
+
   /// Upcoming events near [point], soonest first.
   Future<List<Event>> events(GeoPoint point) async => _list(
     await _send(
@@ -127,6 +144,7 @@ class ApiClient {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Uint8List? photo,
     Duration? timeout,
   }) async {
     final limit = timeout ?? this.timeout;
@@ -138,6 +156,9 @@ class ApiClient {
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
+    } else if (photo != null) {
+      request.headers['Content-Type'] = 'application/octet-stream';
+      request.bodyBytes = photo;
     }
 
     final http.Response response;

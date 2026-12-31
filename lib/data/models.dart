@@ -70,6 +70,7 @@ class Bar {
     this.openingHours = '',
     this.wheelchairAccessible = false,
     this.pictureUrl = '',
+    this.pictureCredit = '',
     this.webUrl = '',
     this.rating = const Rating(null, 0),
   });
@@ -92,6 +93,8 @@ class Bar {
       openingHours: json['openingHours'] as String,
       wheelchairAccessible: json['wheelchairAccessible'] as bool,
       pictureUrl: json['pictureUrl'] as String,
+      // Missing from servers older than this app.
+      pictureCredit: json['pictureCredit'] as String? ?? '',
       webUrl: json['webUrl'] as String,
       rating: Rating.fromJson(json),
     );
@@ -114,7 +117,12 @@ class Bar {
   final String phone;
   final String openingHours;
   final bool wheelchairAccessible;
+
+  /// Relative to the API's address if someone added it in the app.
   final String pictureUrl;
+
+  /// Who took it, and its licence if it has one.
+  final String pictureCredit;
   final String webUrl;
   final Rating rating;
 }

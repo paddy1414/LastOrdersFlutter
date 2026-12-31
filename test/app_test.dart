@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -87,8 +88,11 @@ void main() {
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Near'), lessThan(top('Far')));
     final screen = tester.getSize(find.byType(Scaffold).last).width;
-    // The one with a photo is big.
-    expect(tester.getSize(find.byType(BarCover)), Size(screen - 32, 200));
+    // With a photo or without, they are the same size.
+    expect(find.byType(BarCover), findsNWidgets(2));
+    for (final cover in find.byType(BarCover).evaluate()) {
+      expect(cover.size, Size(screen - 32, 200));
+    }
 
     await tester.tap(find.text('Distance'));
     await tester.pumpAndSettle();
@@ -307,5 +311,44 @@ void main() {
     expect(find.bySemanticsLabel('The place'), findsOneWidget);
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('adds a photo of a place', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    http.Request? upload;
+    final photos = FakePhotos();
+    await pumpApp(
+      tester,
+      (request) async {
+        if (request.url.path != '/photos') return server(request);
+        upload = request;
+        return reply({
+          'pictureUrl': 'photos/9.jpg',
+          'pictureCredit': 'Photo: Anna',
+        });
+      },
+      store: MemoryStore(savedSession),
+      photos: photos,
+    );
+    await tester.tap(find.text('Bars around you'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Near'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take a photo'));
+    await tester.pumpAndSettle();
+    expect(photos.camera, isTrue);
+    expect(upload!.url.query, 'barId=2');
+    expect(upload!.bodyBytes, [1, 2, 3]);
+    expect(upload!.headers['Authorization'], 'Bearer saved-token');
+    expect(find.text('Photo: Anna'), findsOneWidget);
+    expect(
+      tester
+          .widget<CachedNetworkImage>(find.byType(CachedNetworkImage))
+          .imageUrl,
+      'http://test/photos/9.jpg',
+    );
   });
 }

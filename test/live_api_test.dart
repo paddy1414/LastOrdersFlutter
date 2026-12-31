@@ -1,13 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:last_orders/data/api_client.dart';
 import 'package:last_orders/data/models.dart';
 
 /// Runs the real client against a real server with a throwaway database:
-/// `LIVE_API_URL=http://127.0.0.1:8080 flutter test test/live_api_test.dart`
+/// `LIVE_API_URL=http://127.0.0.1:8080 LIVE_PHOTO=some.jpg flutter test test/live_api_test.dart`
 void main() {
   final url = Platform.environment['LIVE_API_URL'];
+  final photo = Platform.environment['LIVE_PHOTO'];
 
   test('client and server agree', () async {
     final api = ApiClient(baseUrl: url!);
@@ -57,10 +59,25 @@ void main() {
     expect(saved.id, isNotNull);
     expect(saved.rating.average, 5);
 
+    // A photo of a place shows up on it, and can be downloaded.
+    final added = await api.addPhoto(place, await File(photo!).readAsBytes());
+    expect(added.credit, 'Photo: Zoë');
+    final withPhoto = await api.places(
+      PlaceKind.restaurant,
+      budapest,
+      search: place.name,
+    );
+    expect(
+      withPhoto.places.firstWhere((p) => p.osmId == place.osmId).pictureUrl,
+      added.url,
+    );
+    final download = await http.get(Uri.parse('$url/${added.url}'));
+    expect(download.headers['content-type'], 'image/jpeg');
+
     await api.logout();
     var expired = false;
     api.onSessionExpired = () => expired = true;
     await expectLater(api.rate(bar, 1), throwsA(isA<ApiException>()));
     expect(expired, isTrue);
-  }, skip: url == null ? 'Set LIVE_API_URL to run' : false);
+  }, skip: url == null || photo == null ? 'Set LIVE_API_URL to run' : false);
 }

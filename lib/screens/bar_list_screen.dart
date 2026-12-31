@@ -3,11 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/nearby.dart';
 import '../services.dart';
-import '../theme.dart';
 import '../widgets/async_view.dart';
 import '../widgets/bar_cover.dart';
 import '../widgets/osm_credit.dart';
-import '../widgets/stars.dart';
 import 'bar_detail_screen.dart';
 
 typedef _Loaded = ({List<Nearby<Bar>> bars, bool located, bool complete});
@@ -156,11 +154,7 @@ class _BarListScreenState extends State<BarListScreen> {
                   if (index == bars.length) return const OsmCredit();
                   final bar = bars[index];
                   void open() => _open(bar, loaded.located);
-                  return MergeSemantics(
-                    child: bar.item.pictureUrl.isEmpty
-                        ? _SmallCard(bar, onTap: open)
-                        : _PhotoCard(bar, onTap: open),
-                  );
+                  return MergeSemantics(child: _PlaceCard(bar, onTap: open));
                 },
               ),
             ),
@@ -170,8 +164,8 @@ class _BarListScreenState extends State<BarListScreen> {
   }
 }
 
-class _PhotoCard extends StatelessWidget {
-  const _PhotoCard(this.bar, {required this.onTap});
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard(this.bar, {required this.onTap});
 
   final Nearby<Bar> bar;
   final VoidCallback onTap;
@@ -195,45 +189,4 @@ class _PhotoCard extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Most places have no photo, so these take less room.
-class _SmallCard extends StatelessWidget {
-  const _SmallCard(this.bar, {required this.onTap});
-
-  final Nearby<Bar> bar;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final item = bar.item;
-    return Card.filled(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: CircleAvatar(
-          radius: 24,
-          backgroundColor: indigo,
-          foregroundColor: gold,
-          child: Icon(placeIcon(item.kind)),
-        ),
-        title: Text(item.name),
-        subtitle: item.address.isEmpty && item.rating.count == 0
-            ? null
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (item.address.isNotEmpty)
-                    Text(
-                      item.address,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  if (item.rating.count > 0) RatingLabel(item.rating),
-                ],
-              ),
-        trailing: bar.distanceLabel.isEmpty ? null : Pill(bar.distanceLabel),
-        onTap: onTap,
-      ),
-    );
-  }
 }

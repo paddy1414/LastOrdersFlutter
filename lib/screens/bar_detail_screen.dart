@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -56,8 +57,11 @@ class _ProfileTab extends StatefulWidget {
 class _ProfileTabState extends State<_ProfileTab>
     with AutomaticKeepAliveClientMixin {
   late Rating _rating = widget.bar.rating;
+  late String _pictureUrl = widget.bar.pictureUrl;
+  late String _pictureCredit = widget.bar.pictureCredit;
   int _stars = 0;
   bool _busy = false;
+  bool _uploading = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -82,6 +86,55 @@ class _ProfileTabState extends State<_ProfileTab>
     }
   }
 
+  Future<void> _addPhoto() async {
+    final services = Services.of(context);
+    final camera = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Choose from your photos'),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: Text('Everyone can see it, with your first name.'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (camera == null || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      final photo = await services.photos.pick(camera: camera);
+      if (photo == null) return;
+      final added = await services.api.addPhoto(widget.bar, photo);
+      if (!mounted) return;
+      setState(() {
+        _pictureUrl = added.url;
+        _pictureCredit = added.credit;
+      });
+      showMessage(context, 'Photo added');
+    } on ApiException catch (error) {
+      if (mounted) showMessage(context, error.message);
+    } on PlatformException {
+      // Such as when the user doesn't allow the camera.
+      if (mounted) showMessage(context, "Can't get a photo from there.");
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _call() async {
     final number = widget.bar.phone.replaceAll(RegExp(r'[^0-9+]'), '');
     var opened = false;
@@ -100,7 +153,20 @@ class _ProfileTabState extends State<_ProfileTab>
     final webUrl = webAddress(bar.webUrl);
     return ListView(
       children: [
-        BarCover(bar: bar, rating: _rating, height: 260),
+        BarCover(
+          bar: bar,
+          rating: _rating,
+          pictureUrl: _pictureUrl,
+          height: 260,
+        ),
+        if (_pictureCredit.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Text(
+              _pictureCredit,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         Card.filled(
           margin: const EdgeInsets.all(16),
           child: Padding(
@@ -112,6 +178,11 @@ class _ProfileTabState extends State<_ProfileTab>
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 StarInput(value: _stars, onChanged: _busy ? null : _rate),
+                TextButton.icon(
+                  onPressed: _uploading ? null : _addPhoto,
+                  icon: const Icon(Icons.add_a_photo),
+                  label: Text(_uploading ? 'Adding photo…' : 'Add a photo'),
+                ),
               ],
             ),
           ),

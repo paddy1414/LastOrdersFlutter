@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:last_orders/data/api_client.dart';
 import 'package:last_orders/data/location_service.dart';
 import 'package:last_orders/data/models.dart';
+import 'package:last_orders/data/photo_picker.dart';
 import 'package:last_orders/data/session.dart';
 import 'package:last_orders/main.dart';
 import 'package:last_orders/services.dart';
@@ -21,6 +23,16 @@ class MemoryStore implements SessionStore {
   Future<void> write(String value) async => this.value = value;
   @override
   Future<void> clear() async => value = null;
+}
+
+class FakePhotos implements PhotoPicker {
+  bool? camera;
+
+  @override
+  Future<Uint8List?> pick({required bool camera}) async {
+    this.camera = camera;
+    return Uint8List.fromList([1, 2, 3]);
+  }
 }
 
 class FakeLocation implements LocationService {
@@ -96,6 +108,7 @@ Future<void> pumpApp(
   Future<http.Response> Function(http.Request) server, {
   MemoryStore? store,
   GeoPoint? location = dublin,
+  PhotoPicker photos = const PhotoPicker(),
 }) async {
   final api = ApiClient(baseUrl: 'http://test', client: MockClient(server));
   final session = Session(api, store ?? MemoryStore());
@@ -104,6 +117,7 @@ Future<void> pumpApp(
       api: api,
       session: session,
       location: FakeLocation(location),
+      photos: photos,
       child: LastOrdersApp(session: session),
     ),
   );

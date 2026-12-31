@@ -1,0 +1,50 @@
+-- LastOrders schema. Load into an empty database.
+CREATE TABLE users (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  first_name VARCHAR(100) NOT NULL,
+  last_name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Only a hash of each login token is stored.
+CREATE TABLE sessions (
+  token_hash CHAR(64) PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE bars (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(200) NOT NULL,
+  address VARCHAR(255) NOT NULL DEFAULT '',
+  latitude DOUBLE NULL,
+  longitude DOUBLE NULL,
+  phone VARCHAR(50) NOT NULL DEFAULT '',
+  opening_hours VARCHAR(255) NOT NULL DEFAULT '',
+  wheelchair_accessible BOOLEAN NOT NULL DEFAULT FALSE,
+  picture_url VARCHAR(500) NOT NULL DEFAULT '',
+  web_url VARCHAR(500) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- One comment and one rating per user per bar; posting again replaces it.
+CREATE TABLE comments (
+  bar_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  body VARCHAR(1000) NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (bar_id, user_id),
+  FOREIGN KEY (bar_id) REFERENCES bars(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE ratings (
+  bar_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  stars TINYINT UNSIGNED NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  PRIMARY KEY (bar_id, user_id),
+  FOREIGN KEY (bar_id) REFERENCES bars(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

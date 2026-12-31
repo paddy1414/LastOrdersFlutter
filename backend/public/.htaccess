@@ -1,0 +1,3 @@
+# Apache can drop the Authorization header before PHP sees it.
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+Options -Indexes

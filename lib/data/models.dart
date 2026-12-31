@@ -112,6 +112,7 @@ class Event {
     this.pictureUrl = '',
     this.webUrl = '',
     this.location,
+    this.credit = '',
   });
 
   factory Event.fromJson(Map<String, dynamic> json) {
@@ -129,6 +130,7 @@ class Event {
       location: latitude == null || longitude == null
           ? null
           : GeoPoint(latitude.toDouble(), longitude.toDouble()),
+      credit: json['credit'] as String,
     );
   }
 
@@ -143,6 +145,9 @@ class Event {
   final String address;
   final String description;
   final String pictureUrl;
+
+  /// Who supplied the listing, when that needs showing.
+  final String credit;
 
   /// Where to read more or buy tickets.
   final String webUrl;

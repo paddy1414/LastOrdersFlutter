@@ -198,7 +198,12 @@ void main() {
       requests.add(request);
       return reply({
         'events': [
-          eventJson('Pub quiz', '2027-01-02T20:00', venue: 'Near'),
+          eventJson(
+            'Pub quiz',
+            '2027-01-02T20:00',
+            venue: 'Near',
+            credit: 'Fáilte Ireland',
+          ),
           eventJson('Festival', '2027-02-03T00:00', hasTime: false),
         ],
       });
@@ -217,6 +222,7 @@ void main() {
     await tester.tap(find.text('Pub quiz'));
     await tester.pumpAndSettle();
     expect(find.text('Near'), findsOneWidget);
+    expect(find.text('Listing from Fáilte Ireland'), findsOneWidget);
     expect(find.text('Tickets and details'), findsNothing);
     await tester.tap(find.text('Map'));
     await tester.pumpAndSettle();

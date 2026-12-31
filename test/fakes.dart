@@ -69,11 +69,13 @@ Map<String, dynamic> eventJson(
   String start, {
   bool hasTime = true,
   String venue = '',
+  String credit = '',
 }) => {
   'title': title,
   'start': start,
   'hasTime': hasTime,
   'venue': venue,
+  'credit': credit,
   'address': '',
   'description': '',
   'pictureUrl': '',

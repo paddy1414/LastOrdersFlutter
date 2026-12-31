@@ -85,6 +85,14 @@ class EventDetailScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     child: Text(event.description),
                   ),
+                if (event.credit.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Text(
+                      'Listing from ${event.credit}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
               ],
             ),
             // The list only loads events once location has been granted.

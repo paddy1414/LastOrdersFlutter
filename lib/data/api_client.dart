@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
@@ -53,22 +54,57 @@ class ApiClient {
 
   Future<void> logout() => _post('logout.php', const {});
 
-  Future<List<Bar>> bars() async =>
-      _list(await _send('GET', 'bars.php'), 'bars', Bar.fromJson);
+  /// Only the ones someone has rated, commented on or added by hand.
+  Future<List<Bar>> savedPlaces(PlaceKind kind) async => _list(
+    await _send('GET', 'bars.php?kind=${kind.name}'),
+    'bars',
+    Bar.fromJson,
+  );
 
-  Future<List<Comment>> comments(int barId) async => _list(
-    await _send('GET', 'comments.php?barId=$barId'),
+  /// Everything near [point], or what matches [search]. Not complete when the
+  /// server couldn't reach OpenStreetMap.
+  Future<({List<Bar> places, bool complete})> places(
+    PlaceKind kind,
+    GeoPoint point, {
+    String search = '',
+  }) async {
+    final json = await _send(
+      'GET',
+      'places?kind=${kind.name}'
+          '&latitude=${point.latitude}&longitude=${point.longitude}'
+          '&search=${Uri.encodeQueryComponent(search)}',
+      // OpenStreetMap can be slow the first time anyone looks at an area.
+      timeout: const Duration(seconds: 90),
+    );
+    return (
+      places: _list(json, 'places', Bar.fromJson),
+      complete: json['complete'] as bool,
+    );
+  }
+
+  Future<List<Comment>> comments(Bar bar) async => _list(
+    await _send('GET', 'comments.php?${bar.query}'),
     'comments',
     Comment.fromJson,
   );
 
   /// Adds the user's comment, replacing any they already left on this bar.
-  Future<void> postComment(int barId, String text) =>
-      _post('comments.php?barId=$barId', {'text': text});
+  Future<void> postComment(Bar bar, String text) =>
+      _post('comments.php?${bar.query}', {'text': text});
 
   /// Sets the user's rating and returns the bar's new average.
-  Future<Rating> rate(int barId, int stars) async => Rating.fromJson(
-    await _post('ratings.php?barId=$barId', {'stars': stars}),
+  Future<Rating> rate(Bar bar, int stars) async => Rating.fromJson(
+    await _post('ratings.php?${bar.query}', {'stars': stars}),
+  );
+
+  /// Upcoming events near [point], soonest first.
+  Future<List<Event>> events(GeoPoint point) async => _list(
+    await _send(
+      'GET',
+      'events?latitude=${point.latitude}&longitude=${point.longitude}',
+    ),
+    'events',
+    Event.fromJson,
   );
 
   Login _login(Map<String, dynamic> json) => (
@@ -85,13 +121,15 @@ class ApiClient {
   ];
 
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) =>
-      _send('POST', path, body);
+      _send('POST', path, body: body);
 
   Future<Map<String, dynamic>> _send(
     String method,
-    String path, [
+    String path, {
     Map<String, dynamic>? body,
-  ]) async {
+    Duration? timeout,
+  }) async {
+    final limit = timeout ?? this.timeout;
     final sentToken = token;
     final request = http.Request(method, Uri.parse('$baseUrl/$path'));
     if (sentToken != null) {
@@ -107,16 +145,21 @@ class ApiClient {
       response = await _client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(timeout);
+          .timeout(limit);
     } on TimeoutException {
+      _log('$method $path -> no reply within ${limit.inSeconds}s');
       throw const ApiException('The server took too long to respond.');
-    } on Exception {
+    } on Exception catch (e) {
+      _log('$method $path -> $e');
       throw const ApiException("Can't reach the server.");
     }
 
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    _log('$method $path -> ${response.statusCode}\n$text');
+
     Object? json;
     try {
-      json = jsonDecode(utf8.decode(response.bodyBytes));
+      json = jsonDecode(text);
     } on FormatException {
       json = null;
     }
@@ -130,5 +173,19 @@ class ApiClient {
     throw ApiException(
       message is String ? message : 'The server sent an unexpected response.',
     );
+  }
+
+  /// Prints to the `flutter run` console, in debug builds only. Leaves out the
+  /// login token, as anyone holding it could use the account.
+  void _log(String message) {
+    if (!kDebugMode) return;
+    final safe = message.replaceAll(
+      RegExp(r'"token"\s*:\s*"[^"]*"'),
+      '"token":"(hidden)"',
+    );
+    // Android cuts off long lines.
+    for (final part in RegExp(r'.{1,800}', unicode: true).allMatches(safe)) {
+      debugPrint('[api] ${part[0]}');
+    }
   }
 }

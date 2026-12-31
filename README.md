@@ -1,32 +1,24 @@
 # Last Orders
 
 Flutter version of [LastOrdersApp](https://github.com/paddy1414/LastOrdersApp):
-find bars near you, see them on a map, and rate and comment on them. Android and
-iOS, with a PHP and MySQL/MariaDB backend in `backend/`.
+find bars and events near you, see them on a map, and rate and comment on them.
+Android and iOS.
 
-## Run the backend
-
-Needs PHP 8.1+ (8.5+ for the tests) with `pdo_mysql`, and MySQL 8.0.16+ or MariaDB 10.5+.
-
-1. Create an empty `lastorders` database and a user with access to it.
-2. Load `backend/schema.sql`, then optionally `backend/sample_data.sql` (made-up bars).
-3. Copy `backend/config.example.php` to `backend/config.php` and fill it in.
-4. Start it: `php -S 0.0.0.0:8080 -t backend/public`
-
-For Apache, point the document root at `backend/public`, so `config.php` and
-`src/` are never served.
+The server is [LastOrdersServer](https://github.com/paddy1414/LastOrdersServer).
+Start that first. The older PHP version in `backend/` has no events.
 
 ## Run the app
 
     flutter pub get
     flutter run
 
-The default server is `http://10.0.2.2:8080`, which is your computer as seen from
-the Android emulator. For anything else:
+The default server address is in `lib/config.dart`. To use another one:
 
-    flutter run --dart-define=API_BASE_URL=http://192.168.1.6:8080
+    flutter run --dart-define=API_BASE_URL=http://192.168.1.6:8090
 
 Release builds on Android need an `https://` server.
+
+Debug builds print every server reply to this console, on lines starting `[api]`.
 
 ### Google Maps key
 
@@ -41,15 +33,11 @@ this app. Neither of these files is committed:
     flutter analyze
     flutter test
 
-These need a running backend. Use a throwaway database, freshly loaded with
-`schema.sql` and `sample_data.sql` for the first one:
+To also check the app against a running server with a throwaway database:
 
-    php backend/tests/api_test.php http://127.0.0.1:8080
-    LIVE_API_URL=http://127.0.0.1:8080 flutter test test/live_api_test.dart
+    LIVE_API_URL=http://127.0.0.1:8090 flutter test test/live_api_test.dart
 
 ## Not done yet
 
-- **Events:** the original used Eventful, which has shut down. The screens are
-  built; implement `EventsSource` for a new provider to fill them.
-- **Before going public:** add rate limiting to login and registration, host the
-  API over HTTPS, and set up release signing in `android/app/build.gradle.kts`.
+- **Before going public:** host the server over HTTPS, credit the pub photos
+  (see `PHOTO-CREDITS.md` in LastOrdersServer), and set up release signing in `android/app/build.gradle.kts`.

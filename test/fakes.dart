@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:last_orders/data/api_client.dart';
-import 'package:last_orders/data/events_source.dart';
 import 'package:last_orders/data/location_service.dart';
 import 'package:last_orders/data/models.dart';
 import 'package:last_orders/data/session.dart';
@@ -65,6 +64,26 @@ Map<String, dynamic> barJson(
   'ratingCount': average == null ? 0 : 1,
 };
 
+Map<String, dynamic> eventJson(
+  String title,
+  String start, {
+  bool hasTime = true,
+  String venue = '',
+  String credit = '',
+}) => {
+  'title': title,
+  'start': start,
+  'hasTime': hasTime,
+  'venue': venue,
+  'credit': credit,
+  'address': '',
+  'description': '',
+  'pictureUrl': '',
+  'webUrl': '',
+  'latitude': null,
+  'longitude': null,
+};
+
 http.Response reply(Object body, [int status = 200]) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
   status,
@@ -77,7 +96,6 @@ Future<void> pumpApp(
   Future<http.Response> Function(http.Request) server, {
   MemoryStore? store,
   GeoPoint? location = dublin,
-  EventsSource events = const NoEventsSource(),
 }) async {
   final api = ApiClient(baseUrl: 'http://test', client: MockClient(server));
   final session = Session(api, store ?? MemoryStore());
@@ -86,7 +104,6 @@ Future<void> pumpApp(
       api: api,
       session: session,
       location: FakeLocation(location),
-      events: events,
       child: LastOrdersApp(session: session),
     ),
   );

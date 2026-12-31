@@ -5,7 +5,7 @@ import '../data/api_client.dart';
 import '../data/models.dart';
 import '../services.dart';
 import '../widgets/async_view.dart';
-import '../widgets/bar_image.dart';
+import '../widgets/bar_cover.dart';
 import '../widgets/map_tab.dart';
 import '../widgets/stars.dart';
 import 'comments_tab.dart';
@@ -42,7 +42,7 @@ class BarDetailScreen extends StatelessWidget {
             location: bar.location,
             showUser: showUser,
           ),
-          CommentsTab(barId: bar.id),
+          CommentsTab(bar: bar),
         ],
       ),
     ),
@@ -74,7 +74,7 @@ class _ProfileTabState extends State<_ProfileTab>
       _busy = true;
     });
     try {
-      final rating = await Services.of(context).api.rate(widget.bar.id, stars);
+      final rating = await Services.of(context).api.rate(widget.bar, stars);
       if (!mounted) return;
       setState(() => _rating = rating);
       showMessage(context, 'Rating posted');
@@ -105,10 +105,21 @@ class _ProfileTabState extends State<_ProfileTab>
     final webUrl = webAddress(bar.webUrl);
     return ListView(
       children: [
-        BarImage(bar.pictureUrl, width: double.infinity, height: 220),
-        ListTile(
-          title: Text(bar.name, style: Theme.of(context).textTheme.titleLarge),
-          subtitle: RatingLabel(_rating),
+        BarCover(bar: bar, rating: _rating, height: 260),
+        Card.filled(
+          margin: const EdgeInsets.all(16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Column(
+              children: [
+                Text(
+                  _stars == 0 ? 'Been here? Rate it' : 'Your rating',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                StarInput(value: _stars, onChanged: _busy ? null : _rate),
+              ],
+            ),
+          ),
         ),
         if (bar.address.isNotEmpty)
           ListTile(leading: const Icon(Icons.place), title: Text(bar.address)),
@@ -138,17 +149,7 @@ class _ProfileTabState extends State<_ProfileTab>
               ),
             ),
           ),
-        const Divider(),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Your rating'),
-              StarInput(value: _stars, onChanged: _busy ? null : _rate),
-            ],
-          ),
-        ),
+        const SizedBox(height: 16),
       ],
     );
   }

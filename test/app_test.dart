@@ -2,32 +2,25 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:last_orders/data/events_source.dart';
-import 'package:last_orders/data/models.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:last_orders/widgets/bar_cover.dart';
 
 import 'fakes.dart';
 
-class _OneEvent implements EventsSource {
-  @override
-  bool get isAvailable => true;
-  @override
-  Future<List<Event>> near(GeoPoint point) async => [
-    Event(title: 'Pub quiz', start: DateTime(2027, 1, 2, 20), city: 'Dublin'),
-  ];
-}
-
 void main() {
+  final bars = [
+    {
+      ...barJson(1, 'Far', latitude: 53.27, longitude: -9.05, average: 4.5),
+      'pictureUrl': 'https://example.com/far.jpg',
+    },
+    barJson(2, 'Near', latitude: 53.34, longitude: -6.26, average: 2),
+  ];
   Future<http.Response> server(http.Request request) async =>
       switch (request.url.path) {
         '/login.php' => reply({'token': 'new-token', 'user': userJson}),
         '/logout.php' => reply({'ok': true}),
-        '/bars.php' => reply({
-          'bars': [
-            barJson(1, 'Far', latitude: 53.27, longitude: -9.05, average: 4.5),
-            barJson(2, 'Near', latitude: 53.34, longitude: -6.26, average: 2),
-          ],
-        }),
+        '/bars.php' => reply({'bars': bars}),
+        '/places' => reply({'places': bars, 'complete': true}),
         '/ratings.php' => reply({'averageRating': 3.5, 'ratingCount': 2}),
         '/comments.php' => reply({'comments': <Object>[]}),
         _ => reply({'error': 'no such page'}, 404),
@@ -93,6 +86,9 @@ void main() {
     await tester.pumpAndSettle();
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Near'), lessThan(top('Far')));
+    final screen = tester.getSize(find.byType(Scaffold).last).width;
+    // The one with a photo is big.
+    expect(tester.getSize(find.byType(BarCover)), Size(screen - 32, 200));
 
     await tester.tap(find.text('Distance'));
     await tester.pumpAndSettle();
@@ -109,7 +105,10 @@ void main() {
     await tester.tap(find.text('Bars around you'));
     await tester.pumpAndSettle();
     expect(find.text('Near'), findsOneWidget);
-    expect(find.text('Turn on location to see distances.'), findsOneWidget);
+    expect(
+      find.text('Turn on location to see everything near you.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('recovers from a server failure on retry', (tester) async {
@@ -203,29 +202,97 @@ void main() {
     expect(find.text('Log in'), findsOneWidget);
   });
 
-  testWidgets('events explain themselves until there is a source', (
-    tester,
-  ) async {
-    await pumpApp(tester, server, store: MemoryStore(savedSession));
+  testWidgets('lists events near the user and shows one', (tester) async {
+    final requests = <http.Request>[];
+    await pumpApp(tester, (request) async {
+      requests.add(request);
+      return reply({
+        'events': [
+          eventJson(
+            'Pub quiz',
+            '2027-01-02T20:00',
+            venue: 'Near',
+            credit: 'Fáilte Ireland',
+          ),
+          eventJson('Festival', '2027-02-03T00:00', hasTime: false),
+        ],
+      });
+    }, store: MemoryStore(savedSession));
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
-    expect(find.text("Event listings aren't available yet."), findsOneWidget);
+    expect(requests.single.url.path, '/events');
+    expect(requests.single.url.queryParameters, {
+      'latitude': '53.3498',
+      'longitude': '-6.2603',
+    });
+    expect(requests.single.headers['Authorization'], 'Bearer saved-token');
+    expect(find.text('Sat, Jan 2, 8:00 PM'), findsOneWidget);
+    expect(find.text('Wed, Feb 3'), findsOneWidget);
+
+    await tester.tap(find.text('Pub quiz'));
+    await tester.pumpAndSettle();
+    expect(find.text('Near'), findsOneWidget);
+    expect(find.text('Listing from Fáilte Ireland'), findsOneWidget);
+    expect(find.text('Tickets and details'), findsNothing);
+    await tester.tap(find.text('Map'));
+    await tester.pumpAndSettle();
+    expect(find.text('No map location is available.'), findsOneWidget);
   });
 
-  testWidgets('events list and detail work with a source', (tester) async {
+  testWidgets('events need a location', (tester) async {
     await pumpApp(
       tester,
       server,
       store: MemoryStore(savedSession),
-      events: _OneEvent(),
+      location: null,
     );
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pub quiz'));
+    expect(
+      find.text('Turn on location to find events near you.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('searches restaurants and rates an unsaved one', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    final requests = <http.Request>[];
+    await pumpApp(tester, (request) async {
+      requests.add(request);
+      if (request.url.path != '/places') return server(request);
+      final place = barJson(
+        0,
+        'Kis Étterem',
+        latitude: 53.35,
+        longitude: -6.26,
+      );
+      return reply({
+        'places': [
+          if (request.url.queryParameters['search'] != 'zzz')
+            {...place, 'id': null, 'osmId': 'node/7', 'kind': 'restaurant'},
+        ],
+        'complete': false,
+      });
+    }, store: MemoryStore(savedSession));
+    await tester.tap(find.text('Restaurants'));
     await tester.pumpAndSettle();
-    expect(find.text('Dublin'), findsOneWidget);
-    await tester.tap(find.text('Map'));
+    expect(requests.last.url.queryParameters['kind'], 'restaurant');
+    expect(find.textContaining("Can't reach OpenStreetMap"), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('search')), 'zzz');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    expect(find.text('No map location is available.'), findsOneWidget);
+    expect(find.text('No restaurants found.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Kis Étterem'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.pumpAndSettle();
+    final rating = requests.lastWhere((r) => r.url.path == '/ratings.php');
+    expect(rating.url.queryParameters, {'osmId': 'node/7'});
+    expect(find.text('3.5 (2)'), findsOneWidget);
   });
 }

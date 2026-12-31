@@ -46,9 +46,23 @@ class Rating {
   final int count;
 }
 
+enum PlaceKind {
+  bar('Bars around you', 'Search bars', 'No bars found.'),
+  restaurant('Restaurants', 'Search restaurants', 'No restaurants found.');
+
+  const PlaceKind(this.title, this.searchHint, this.noneFound);
+
+  final String title;
+  final String searchHint;
+  final String noneFound;
+}
+
+/// A bar or restaurant.
 class Bar {
   const Bar({
-    required this.id,
+    this.id,
+    this.osmId,
+    this.kind = PlaceKind.bar,
     required this.name,
     this.address = '',
     this.location,
@@ -64,7 +78,11 @@ class Bar {
     final latitude = json['latitude'] as num?;
     final longitude = json['longitude'] as num?;
     return Bar(
-      id: json['id'] as int,
+      id: json['id'] as int?,
+      osmId: json['osmId'] as String?,
+      kind: json['kind'] == PlaceKind.restaurant.name
+          ? PlaceKind.restaurant
+          : PlaceKind.bar,
       name: json['name'] as String,
       address: json['address'] as String,
       location: latitude == null || longitude == null
@@ -79,7 +97,17 @@ class Bar {
     );
   }
 
-  final int id;
+  /// Null until someone rates it or comments on it, which saves it.
+  final int? id;
+
+  /// Its id on OpenStreetMap, unless it was added by hand.
+  final String? osmId;
+  final PlaceKind kind;
+
+  /// How requests refer to it.
+  String get query =>
+      osmId == null ? 'barId=$id' : 'osmId=${Uri.encodeQueryComponent(osmId!)}';
+
   final String name;
   final String address;
   final GeoPoint? location;
@@ -105,20 +133,51 @@ class Event {
   const Event({
     required this.title,
     required this.start,
+    this.hasTime = true,
+    this.venue = '',
     this.address = '',
-    this.city = '',
-    this.region = '',
-    this.country = '',
     this.description = '',
+    this.pictureUrl = '',
+    this.webUrl = '',
     this.location,
+    this.credit = '',
   });
 
+  factory Event.fromJson(Map<String, dynamic> json) {
+    final latitude = json['latitude'] as num?;
+    final longitude = json['longitude'] as num?;
+    return Event(
+      title: json['title'] as String,
+      start: DateTime.parse(json['start'] as String),
+      hasTime: json['hasTime'] as bool,
+      venue: json['venue'] as String,
+      address: json['address'] as String,
+      description: json['description'] as String,
+      pictureUrl: json['pictureUrl'] as String,
+      webUrl: json['webUrl'] as String,
+      location: latitude == null || longitude == null
+          ? null
+          : GeoPoint(latitude.toDouble(), longitude.toDouble()),
+      credit: json['credit'] as String,
+    );
+  }
+
   final String title;
+
+  /// In the venue's local time.
   final DateTime start;
+
+  /// False when only the date has been announced.
+  final bool hasTime;
+  final String venue;
   final String address;
-  final String city;
-  final String region;
-  final String country;
   final String description;
+  final String pictureUrl;
+
+  /// Who supplied the listing, when that needs showing.
+  final String credit;
+
+  /// Where to read more or buy tickets.
+  final String webUrl;
   final GeoPoint? location;
 }

@@ -3,12 +3,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
+import '../data/api_client.dart';
 import '../data/models.dart';
 import '../services.dart';
 import '../theme.dart';
 import 'async_view.dart';
 import 'osm_credit.dart';
-import 'satellite_map.dart';
 
 /// Shows a place, and the user if their location is known.
 class MapTab extends StatefulWidget {
@@ -25,7 +25,9 @@ class MapTab extends StatefulWidget {
 
 class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
   GeoPoint? _user;
-  bool _canShowSatellite = false;
+
+  /// Null if the server has no satellite pictures.
+  NetworkTileProvider? _satelliteTiles;
   bool _satellite = false;
 
   @override
@@ -45,8 +47,22 @@ class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> _checkForSatellite() async {
-    final canShow = await hasGoogleMapsKey();
-    if (mounted) setState(() => _canShowSatellite = canShow);
+    final api = Services.of(context).api;
+    try {
+      if (!await api.hasSatellite() || !mounted) return;
+    } on ApiException {
+      // There is still the normal map.
+      return;
+    }
+    setState(() {
+      _satelliteTiles = NetworkTileProvider(headers: api.authorization);
+    });
+  }
+
+  @override
+  void dispose() {
+    _satelliteTiles?.dispose();
+    super.dispose();
   }
 
   @override
@@ -54,29 +70,9 @@ class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
     super.build(context);
     final location = widget.location;
     if (location == null) return const Message('No map location is available.');
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: _satellite
-              ? SatelliteMap(location: location, showUser: widget.showUser)
-              : _streets(location),
-        ),
-        if (_canShowSatellite)
-          Positioned(
-            left: 12,
-            top: 12,
-            child: FilledButton.tonal(
-              onPressed: () => setState(() => _satellite = !_satellite),
-              child: Text(_satellite ? 'Map view' : 'Satellite view'),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _streets(GeoPoint location) {
     final place = LatLng(location.latitude, location.longitude);
     final user = _user;
+    final satellite = _satellite ? _satelliteTiles : null;
     return FlutterMap(
       options: MapOptions(
         initialCenter: place,
@@ -90,7 +86,12 @@ class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
       ),
       children: [
         TileLayer(
-          urlTemplate: mapTileUrl,
+          // A new layer, so the old pictures don't show through.
+          key: ValueKey(satellite != null),
+          urlTemplate: satellite == null
+              ? mapTileUrl
+              : Services.of(context).api.satelliteUrl,
+          tileProvider: satellite,
           maxNativeZoom: 19,
           // OpenStreetMap blocks apps that don't say who they are.
           userAgentPackageName: 'com.pdesigns.last_orders',
@@ -119,10 +120,21 @@ class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
             ),
           ],
         ),
-        const Align(
+        Align(
           alignment: Alignment.bottomRight,
-          child: SafeArea(child: OsmCredit.onMap()),
+          child: SafeArea(child: MapCredit(satellite: satellite != null)),
         ),
+        if (_satelliteTiles != null)
+          Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: FilledButton.tonal(
+                onPressed: () => setState(() => _satellite = !_satellite),
+                child: Text(_satellite ? 'Map view' : 'Satellite view'),
+              ),
+            ),
+          ),
       ],
     );
   }

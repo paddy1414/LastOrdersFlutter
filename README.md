@@ -22,9 +22,7 @@ Debug builds print every server reply to this console, on lines starting `[api]`
 
 ### Maps
 
-The satellite view uses Google Maps, on Android only. For it to show, create a key for the Maps SDK for Android, and
-add `MAPS_API_KEY=...` to `android/local.properties`. Restrict it to `com.pdesigns.last_orders` and your signing
-certificate, as anyone can read it from the app.
+The satellite view comes from the server, and is only offered if the server has a key for it.
 
 The normal map comes from OpenStreetMap and needs no key. Its [tile policy](https://operations.osmfoundation.org/policies/tiles/)
 allows normal viewing, but not downloading areas for offline use, and gives no guarantees. For heavy use, point

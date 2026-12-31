@@ -114,6 +114,17 @@ class ApiClient {
     );
   }
 
+  /// Whether the server can show satellite pictures.
+  Future<bool> hasSatellite() async =>
+      (await _send('GET', 'satellite'))['available'] == true;
+
+  /// For a map to fill in. Needs [authorization].
+  String get satelliteUrl => '$baseUrl/satellite/{z}/{y}/{x}';
+
+  Map<String, String> get authorization => {
+    if (token != null) 'Authorization': 'Bearer $token',
+  };
+
   /// Upcoming events near [point], soonest first.
   Future<List<Event>> events(GeoPoint point) async => _list(
     await _send(
@@ -150,9 +161,7 @@ class ApiClient {
     final limit = timeout ?? this.timeout;
     final sentToken = token;
     final request = http.Request(method, Uri.parse('$baseUrl/$path'));
-    if (sentToken != null) {
-      request.headers['Authorization'] = 'Bearer $sentToken';
-    }
+    request.headers.addAll(authorization);
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);

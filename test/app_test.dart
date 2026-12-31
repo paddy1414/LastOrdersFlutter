@@ -1,9 +1,8 @@
 import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:last_orders/widgets/bar_cover.dart';
@@ -312,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('The place'), findsOneWidget);
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
-    // This build has no key for it.
+    // This server has none.
     expect(find.text('Satellite view'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -356,26 +355,34 @@ void main() {
     );
   });
 
-  testWidgets('switches to satellite and back with a key', (tester) async {
-    const channel = MethodChannel('last_orders/maps');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (_) async => true);
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    await pumpApp(tester, server, store: MemoryStore(savedSession));
+  testWidgets('switches to satellite and back', (tester) async {
+    await pumpApp(
+      tester,
+      (request) async => request.url.path == '/satellite'
+          ? reply({'available': true})
+          : server(request),
+      store: MemoryStore(savedSession),
+    );
     await tester.tap(find.text('Bars around you'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Near'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Map'));
     await tester.pumpAndSettle();
-    expect(find.byType(GoogleMap), findsNothing);
     await tester.tap(find.text('Satellite view'));
-    await tester.pump();
-    final map = tester.widget<GoogleMap>(find.byType(GoogleMap));
-    expect(map.mapType, MapType.hybrid);
-    expect(map.markers.single.position, const LatLng(53.34, -6.26));
+    await tester.pumpAndSettle();
+    final layer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(layer.urlTemplate, 'http://test/satellite/{z}/{y}/{x}');
+    expect(layer.tileProvider.headers['Authorization'], 'Bearer saved-token');
+    expect(find.textContaining('Powered by Esri'), findsOneWidget);
+    expect(find.bySemanticsLabel('The place'), findsOneWidget);
+
     await tester.tap(find.text('Map view'));
     await tester.pumpAndSettle();
+    final streets = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(streets.urlTemplate, contains('openstreetmap.org'));
+    // Only our own server gets the login token.
+    expect(streets.tileProvider.headers, isNot(contains('Authorization')));
     expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
   });
 }

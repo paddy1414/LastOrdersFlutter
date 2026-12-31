@@ -11,6 +11,7 @@ class User {
     required this.firstName,
     required this.lastName,
     required this.email,
+    this.admin = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -18,6 +19,8 @@ class User {
     firstName: json['firstName'] as String,
     lastName: json['lastName'] as String,
     email: json['email'] as String,
+    // Missing from logins saved by older versions.
+    admin: json['admin'] as bool? ?? false,
   );
 
   final int id;
@@ -25,11 +28,15 @@ class User {
   final String lastName;
   final String email;
 
+  /// Only decides what to show. The server checks again.
+  final bool admin;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'firstName': firstName,
     'lastName': lastName,
     'email': email,
+    'admin': admin,
   };
 }
 
@@ -89,6 +96,31 @@ class Bar {
   final String pictureUrl;
   final String webUrl;
   final Rating rating;
+}
+
+/// A pub or bar on OpenStreetMap that isn't in the app yet.
+class OsmPlace {
+  const OsmPlace({
+    required this.id,
+    required this.name,
+    required this.address,
+    required this.location,
+  });
+
+  factory OsmPlace.fromJson(Map<String, dynamic> json) => OsmPlace(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    address: json['address'] as String,
+    location: GeoPoint(
+      (json['latitude'] as num).toDouble(),
+      (json['longitude'] as num).toDouble(),
+    ),
+  );
+
+  final String id;
+  final String name;
+  final String address;
+  final GeoPoint location;
 }
 
 class Comment {

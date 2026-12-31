@@ -82,6 +82,24 @@ class ApiClient {
     Event.fromJson,
   );
 
+  /// Pubs and bars on OpenStreetMap that aren't in the app yet. Admins only.
+  Future<List<OsmPlace>> osmPlaces(GeoPoint point, int kilometres) async =>
+      _list(
+        await _send(
+          'GET',
+          'osm/bars?latitude=${point.latitude}&longitude=${point.longitude}'
+              '&kilometres=$kilometres',
+          // The server waits up to 35 seconds for OpenStreetMap.
+          timeout: const Duration(seconds: 40),
+        ),
+        'places',
+        OsmPlace.fromJson,
+      );
+
+  /// Adds places by their id and returns how many were new. Admins only.
+  Future<int> addOsmPlaces(List<String> ids) async =>
+      (await _post('osm/bars', {'ids': ids}))['added'] as int;
+
   Login _login(Map<String, dynamic> json) => (
     token: json['token'] as String,
     user: User.fromJson(json['user'] as Map<String, dynamic>),
@@ -96,13 +114,15 @@ class ApiClient {
   ];
 
   Future<Map<String, dynamic>> _post(String path, Map<String, dynamic> body) =>
-      _send('POST', path, body);
+      _send('POST', path, body: body);
 
   Future<Map<String, dynamic>> _send(
     String method,
-    String path, [
+    String path, {
     Map<String, dynamic>? body,
-  ]) async {
+    Duration? timeout,
+  }) async {
+    final limit = timeout ?? this.timeout;
     final sentToken = token;
     final request = http.Request(method, Uri.parse('$baseUrl/$path'));
     if (sentToken != null) {
@@ -118,9 +138,9 @@ class ApiClient {
       response = await _client
           .send(request)
           .then(http.Response.fromStream)
-          .timeout(timeout);
+          .timeout(limit);
     } on TimeoutException {
-      _log('$method $path -> no reply within ${timeout.inSeconds}s');
+      _log('$method $path -> no reply within ${limit.inSeconds}s');
       throw const ApiException('The server took too long to respond.');
     } on Exception catch (e) {
       _log('$method $path -> $e');

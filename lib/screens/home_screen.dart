@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/bell.dart';
 import 'bar_list_screen.dart';
 import 'event_list_screen.dart';
+import 'osm_screen.dart';
 import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -48,12 +49,18 @@ class HomeScreen extends StatelessWidget {
                 _HomeCard(
                   icon: Icons.event,
                   title: 'Events',
-                  subtitle: "Gigs and pub nights that are coming up",
+                  subtitle: "What's coming up near you",
                   onTap: () => open(const EventListScreen()),
                 ),
               ],
             ),
           ),
+          if (session.user?.admin ?? false)
+            ListTile(
+              leading: const Icon(Icons.add_location_alt),
+              title: const Text('Add bars from OpenStreetMap'),
+              onTap: () => open(const OsmScreen()),
+            ),
           ListTile(
             leading: const Icon(Icons.person),
             title: const Text('Profile'),

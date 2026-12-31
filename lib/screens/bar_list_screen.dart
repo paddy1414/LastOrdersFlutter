@@ -5,6 +5,7 @@ import '../data/nearby.dart';
 import '../services.dart';
 import '../widgets/async_view.dart';
 import '../widgets/bar_cover.dart';
+import '../widgets/osm_credit.dart';
 import 'bar_detail_screen.dart';
 
 typedef _Loaded = ({List<Nearby<Bar>> bars, bool located});
@@ -83,9 +84,10 @@ class _BarListScreenState extends State<BarListScreen> {
                 child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(16),
-                  itemCount: bars.length,
+                  itemCount: bars.length + 1,
                   separatorBuilder: (_, _) => const SizedBox(height: 14),
                   itemBuilder: (context, index) {
+                    if (index == bars.length) return const OsmCredit();
                     final bar = bars[index];
                     return MergeSemantics(
                       child: Card(

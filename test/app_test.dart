@@ -248,4 +248,61 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('lets an admin add bars from OpenStreetMap', (tester) async {
+    final added = <String>[];
+    final searches = <String?>[];
+    Future<http.Response> osm(http.Request request) async {
+      if (request.url.path != '/osm/bars') return server(request);
+      if (request.method == 'POST') {
+        final ids = (jsonDecode(request.body)['ids'] as List).cast<String>();
+        added.addAll(ids);
+        return reply({'added': ids.length});
+      }
+      searches.add(request.url.queryParameters['kilometres']);
+      return reply({
+        'places': [
+          for (final (id, name) in [('node/1', 'Inn'), ('way/2', 'Tavern')])
+            if (!added.contains(id))
+              {
+                'id': id,
+                'name': name,
+                'address': '',
+                'latitude': 53.35,
+                'longitude': -6.26,
+              },
+        ],
+      });
+    }
+
+    final admin = jsonEncode({
+      'token': 't',
+      'user': {...userJson, 'admin': true},
+    });
+    await pumpApp(tester, osm, store: MemoryStore(admin));
+    await tester.tap(find.text('Add bars from OpenStreetMap'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose bars to add'), findsOneWidget);
+    await tester.tap(find.text('Select all (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add 2'), findsOneWidget);
+    await tester.tap(find.text('Tavern'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add 1'));
+    await tester.pumpAndSettle();
+    expect(added, ['node/1']);
+    expect(find.text('Added 1 bar.'), findsOneWidget);
+    expect(find.text('Inn'), findsNothing);
+    expect(find.text('Tavern'), findsOneWidget);
+
+    await tester.tap(find.text('10 km'));
+    await tester.pumpAndSettle();
+    expect(searches, ['2', '2', '10']);
+  });
+
+  testWidgets('hides that from everyone else', (tester) async {
+    await pumpApp(tester, server, store: MemoryStore(savedSession));
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Add bars from OpenStreetMap'), findsNothing);
+  });
 }

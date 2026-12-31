@@ -42,7 +42,7 @@ class BarDetailScreen extends StatelessWidget {
             location: bar.location,
             showUser: showUser,
           ),
-          CommentsTab(barId: bar.id),
+          CommentsTab(bar: bar),
         ],
       ),
     ),
@@ -74,7 +74,7 @@ class _ProfileTabState extends State<_ProfileTab>
       _busy = true;
     });
     try {
-      final rating = await Services.of(context).api.rate(widget.bar.id, stars);
+      final rating = await Services.of(context).api.rate(widget.bar, stars);
       if (!mounted) return;
       setState(() => _rating = rating);
       showMessage(context, 'Rating posted');

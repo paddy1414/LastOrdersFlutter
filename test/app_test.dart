@@ -8,16 +8,19 @@ import 'package:last_orders/widgets/bar_cover.dart';
 import 'fakes.dart';
 
 void main() {
+  final bars = [
+    {
+      ...barJson(1, 'Far', latitude: 53.27, longitude: -9.05, average: 4.5),
+      'pictureUrl': 'https://example.com/far.jpg',
+    },
+    barJson(2, 'Near', latitude: 53.34, longitude: -6.26, average: 2),
+  ];
   Future<http.Response> server(http.Request request) async =>
       switch (request.url.path) {
         '/login.php' => reply({'token': 'new-token', 'user': userJson}),
         '/logout.php' => reply({'ok': true}),
-        '/bars.php' => reply({
-          'bars': [
-            barJson(1, 'Far', latitude: 53.27, longitude: -9.05, average: 4.5),
-            barJson(2, 'Near', latitude: 53.34, longitude: -6.26, average: 2),
-          ],
-        }),
+        '/bars.php' => reply({'bars': bars}),
+        '/places' => reply({'places': bars, 'complete': true}),
         '/ratings.php' => reply({'averageRating': 3.5, 'ratingCount': 2}),
         '/comments.php' => reply({'comments': <Object>[]}),
         _ => reply({'error': 'no such page'}, 404),
@@ -84,9 +87,8 @@ void main() {
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Near'), lessThan(top('Far')));
     final screen = tester.getSize(find.byType(Scaffold).last).width;
-    for (final card in find.byType(BarCover).evaluate()) {
-      expect(card.size, Size(screen - 32, 200));
-    }
+    // The one with a photo is big.
+    expect(tester.getSize(find.byType(BarCover)), Size(screen - 32, 200));
 
     await tester.tap(find.text('Distance'));
     await tester.pumpAndSettle();
@@ -103,7 +105,10 @@ void main() {
     await tester.tap(find.text('Bars around you'));
     await tester.pumpAndSettle();
     expect(find.text('Near'), findsOneWidget);
-    expect(find.text('Turn on location to see distances.'), findsOneWidget);
+    expect(
+      find.text('Turn on location to see everything near you.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('recovers from a server failure on retry', (tester) async {
@@ -249,60 +254,45 @@ void main() {
     );
   });
 
-  testWidgets('lets an admin add bars from OpenStreetMap', (tester) async {
-    final added = <String>[];
-    final searches = <String?>[];
-    Future<http.Response> osm(http.Request request) async {
-      if (request.url.path != '/osm/bars') return server(request);
-      if (request.method == 'POST') {
-        final ids = (jsonDecode(request.body)['ids'] as List).cast<String>();
-        added.addAll(ids);
-        return reply({'added': ids.length});
-      }
-      searches.add(request.url.queryParameters['kilometres']);
+  testWidgets('searches restaurants and rates an unsaved one', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    final requests = <http.Request>[];
+    await pumpApp(tester, (request) async {
+      requests.add(request);
+      if (request.url.path != '/places') return server(request);
+      final place = barJson(
+        0,
+        'Kis Étterem',
+        latitude: 53.35,
+        longitude: -6.26,
+      );
       return reply({
         'places': [
-          for (final (id, name) in [('node/1', 'Inn'), ('way/2', 'Tavern')])
-            if (!added.contains(id))
-              {
-                'id': id,
-                'name': name,
-                'address': '',
-                'latitude': 53.35,
-                'longitude': -6.26,
-              },
+          if (request.url.queryParameters['search'] != 'zzz')
+            {...place, 'id': null, 'osmId': 'node/7', 'kind': 'restaurant'},
         ],
+        'complete': false,
       });
-    }
+    }, store: MemoryStore(savedSession));
+    await tester.tap(find.text('Restaurants'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['kind'], 'restaurant');
+    expect(find.textContaining("Can't reach OpenStreetMap"), findsOneWidget);
 
-    final admin = jsonEncode({
-      'token': 't',
-      'user': {...userJson, 'admin': true},
-    });
-    await pumpApp(tester, osm, store: MemoryStore(admin));
-    await tester.tap(find.text('Add bars from OpenStreetMap'));
+    await tester.enterText(find.byKey(const Key('search')), 'zzz');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
-    expect(find.text('Choose bars to add'), findsOneWidget);
-    await tester.tap(find.text('Select all (2)'));
+    expect(find.text('No restaurants found.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear'));
     await tester.pumpAndSettle();
-    expect(find.text('Add 2'), findsOneWidget);
-    await tester.tap(find.text('Tavern'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add 1'));
-    await tester.pumpAndSettle();
-    expect(added, ['node/1']);
-    expect(find.text('Added 1 bar.'), findsOneWidget);
-    expect(find.text('Inn'), findsNothing);
-    expect(find.text('Tavern'), findsOneWidget);
 
-    await tester.tap(find.text('10 km'));
+    await tester.tap(find.text('Kis Étterem'));
     await tester.pumpAndSettle();
-    expect(searches, ['2', '2', '10']);
-  });
-
-  testWidgets('hides that from everyone else', (tester) async {
-    await pumpApp(tester, server, store: MemoryStore(savedSession));
-    expect(find.text('Profile'), findsOneWidget);
-    expect(find.text('Add bars from OpenStreetMap'), findsNothing);
+    await tester.tap(find.byTooltip('4 stars'));
+    await tester.pumpAndSettle();
+    final rating = requests.lastWhere((r) => r.url.path == '/ratings.php');
+    expect(rating.url.queryParameters, {'osmId': 'node/7'});
+    expect(find.text('3.5 (2)'), findsOneWidget);
   });
 }

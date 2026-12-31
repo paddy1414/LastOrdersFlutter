@@ -11,7 +11,6 @@ class User {
     required this.firstName,
     required this.lastName,
     required this.email,
-    this.admin = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) => User(
@@ -19,8 +18,6 @@ class User {
     firstName: json['firstName'] as String,
     lastName: json['lastName'] as String,
     email: json['email'] as String,
-    // Missing from logins saved by older versions.
-    admin: json['admin'] as bool? ?? false,
   );
 
   final int id;
@@ -28,15 +25,11 @@ class User {
   final String lastName;
   final String email;
 
-  /// Only decides what to show. The server checks again.
-  final bool admin;
-
   Map<String, dynamic> toJson() => {
     'id': id,
     'firstName': firstName,
     'lastName': lastName,
     'email': email,
-    'admin': admin,
   };
 }
 
@@ -53,9 +46,23 @@ class Rating {
   final int count;
 }
 
+enum PlaceKind {
+  bar('Bars around you', 'Search bars', 'No bars found.'),
+  restaurant('Restaurants', 'Search restaurants', 'No restaurants found.');
+
+  const PlaceKind(this.title, this.searchHint, this.noneFound);
+
+  final String title;
+  final String searchHint;
+  final String noneFound;
+}
+
+/// A bar or restaurant.
 class Bar {
   const Bar({
-    required this.id,
+    this.id,
+    this.osmId,
+    this.kind = PlaceKind.bar,
     required this.name,
     this.address = '',
     this.location,
@@ -71,7 +78,11 @@ class Bar {
     final latitude = json['latitude'] as num?;
     final longitude = json['longitude'] as num?;
     return Bar(
-      id: json['id'] as int,
+      id: json['id'] as int?,
+      osmId: json['osmId'] as String?,
+      kind: json['kind'] == PlaceKind.restaurant.name
+          ? PlaceKind.restaurant
+          : PlaceKind.bar,
       name: json['name'] as String,
       address: json['address'] as String,
       location: latitude == null || longitude == null
@@ -86,7 +97,17 @@ class Bar {
     );
   }
 
-  final int id;
+  /// Null until someone rates it or comments on it, which saves it.
+  final int? id;
+
+  /// Its id on OpenStreetMap, unless it was added by hand.
+  final String? osmId;
+  final PlaceKind kind;
+
+  /// How requests refer to it.
+  String get query =>
+      osmId == null ? 'barId=$id' : 'osmId=${Uri.encodeQueryComponent(osmId!)}';
+
   final String name;
   final String address;
   final GeoPoint? location;
@@ -96,31 +117,6 @@ class Bar {
   final String pictureUrl;
   final String webUrl;
   final Rating rating;
-}
-
-/// A pub or bar on OpenStreetMap that isn't in the app yet.
-class OsmPlace {
-  const OsmPlace({
-    required this.id,
-    required this.name,
-    required this.address,
-    required this.location,
-  });
-
-  factory OsmPlace.fromJson(Map<String, dynamic> json) => OsmPlace(
-    id: json['id'] as String,
-    name: json['name'] as String,
-    address: json['address'] as String,
-    location: GeoPoint(
-      (json['latitude'] as num).toDouble(),
-      (json['longitude'] as num).toDouble(),
-    ),
-  );
-
-  final String id;
-  final String name;
-  final String address;
-  final GeoPoint location;
 }
 
 class Comment {

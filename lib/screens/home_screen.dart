@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/models.dart';
 import '../services.dart';
 import '../theme.dart';
 import '../widgets/bell.dart';
 import 'bar_list_screen.dart';
 import 'event_list_screen.dart';
-import 'osm_screen.dart';
 import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -42,9 +42,15 @@ class HomeScreen extends StatelessWidget {
               children: [
                 _HomeCard(
                   icon: Icons.local_bar,
-                  title: 'Bars around you',
+                  title: PlaceKind.bar.title,
                   subtitle: 'Find, rate and talk about pubs',
-                  onTap: () => open(const BarListScreen()),
+                  onTap: () => open(const BarListScreen(PlaceKind.bar)),
+                ),
+                _HomeCard(
+                  icon: Icons.restaurant,
+                  title: PlaceKind.restaurant.title,
+                  subtitle: 'Find somewhere to eat',
+                  onTap: () => open(const BarListScreen(PlaceKind.restaurant)),
                 ),
                 _HomeCard(
                   icon: Icons.event,
@@ -55,12 +61,6 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
           ),
-          if (session.user?.admin ?? false)
-            ListTile(
-              leading: const Icon(Icons.add_location_alt),
-              title: const Text('Add bars from OpenStreetMap'),
-              onTap: () => open(const OsmScreen()),
-            ),
           ListTile(
             leading: const Icon(Icons.person),
             title: const Text('Profile'),

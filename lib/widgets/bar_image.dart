@@ -6,26 +6,27 @@ import '../theme.dart';
 /// A bar's picture filling its space, or an icon when it has none or it won't
 /// load.
 class BarImage extends StatelessWidget {
-  const BarImage(this.url, {super.key});
+  const BarImage(this.url, {super.key, this.icon = Icons.local_bar});
 
   final String url;
-
-  static const _fallback = DecoratedBox(
-    decoration: BoxDecoration(gradient: indigoGradient),
-    // Above the middle, clear of the name on a BarCover.
-    child: Align(
-      alignment: Alignment(0, -0.6),
-      child: Icon(Icons.local_bar, size: 56, color: gold),
-    ),
-  );
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => url.isEmpty
-      ? _fallback
-      : CachedNetworkImage(
-          imageUrl: url,
-          fit: BoxFit.cover,
-          placeholder: (_, _) => _fallback,
-          errorWidget: (_, _, _) => _fallback,
-        );
+  Widget build(BuildContext context) {
+    final fallback = DecoratedBox(
+      decoration: const BoxDecoration(gradient: indigoGradient),
+      // Above the middle, clear of the name on a BarCover.
+      child: Align(
+        alignment: const Alignment(0, -0.6),
+        child: Icon(icon, size: 56, color: gold),
+      ),
+    );
+    if (url.isEmpty) return fallback;
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      placeholder: (_, _) => fallback,
+      errorWidget: (_, _, _) => fallback,
+    );
+  }
 }

@@ -5,6 +5,11 @@ import '../theme.dart';
 import 'bar_image.dart';
 import 'stars.dart';
 
+IconData placeIcon(PlaceKind kind) => switch (kind) {
+  PlaceKind.bar => Icons.local_bar,
+  PlaceKind.restaurant => Icons.restaurant,
+};
+
 /// A bar's photo with its name and rating over it, as wide as it can be.
 class BarCover extends StatelessWidget {
   const BarCover({
@@ -28,7 +33,9 @@ class BarCover extends StatelessWidget {
     child: Stack(
       alignment: Alignment.bottomLeft,
       children: [
-        Positioned.fill(child: BarImage(bar.pictureUrl)),
+        Positioned.fill(
+          child: BarImage(bar.pictureUrl, icon: placeIcon(bar.kind)),
+        ),
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(

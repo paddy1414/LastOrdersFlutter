@@ -22,6 +22,6 @@ class OsmCredit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextButton(
     onPressed: () => _open(context),
-    child: const Text('Bar details © OpenStreetMap contributors'),
+    child: const Text('Place details © OpenStreetMap contributors'),
   );
 }

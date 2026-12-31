@@ -6,9 +6,9 @@ import '../services.dart';
 import '../widgets/async_view.dart';
 
 class CommentsTab extends StatefulWidget {
-  const CommentsTab({super.key, required this.barId});
+  const CommentsTab({super.key, required this.bar});
 
-  final int barId;
+  final Bar bar;
 
   @override
   State<CommentsTab> createState() => _CommentsTabState();
@@ -30,7 +30,7 @@ class _CommentsTabState extends State<CommentsTab>
   }
 
   Future<List<Comment>> _load() =>
-      Services.of(context).api.comments(widget.barId);
+      Services.of(context).api.comments(widget.bar);
 
   void _reload() {
     final next = _load();
@@ -47,7 +47,7 @@ class _CommentsTabState extends State<CommentsTab>
     }
     setState(() => _busy = true);
     try {
-      await Services.of(context).api.postComment(widget.barId, text);
+      await Services.of(context).api.postComment(widget.bar, text);
       if (!mounted) return;
       _text.clear();
       _reload();

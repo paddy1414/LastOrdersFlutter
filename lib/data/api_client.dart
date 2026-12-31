@@ -54,22 +54,47 @@ class ApiClient {
 
   Future<void> logout() => _post('logout.php', const {});
 
-  Future<List<Bar>> bars() async =>
-      _list(await _send('GET', 'bars.php'), 'bars', Bar.fromJson);
+  /// Only the ones someone has rated, commented on or added by hand.
+  Future<List<Bar>> savedPlaces(PlaceKind kind) async => _list(
+    await _send('GET', 'bars.php?kind=${kind.name}'),
+    'bars',
+    Bar.fromJson,
+  );
 
-  Future<List<Comment>> comments(int barId) async => _list(
-    await _send('GET', 'comments.php?barId=$barId'),
+  /// Everything near [point], or what matches [search]. Not complete when the
+  /// server couldn't reach OpenStreetMap.
+  Future<({List<Bar> places, bool complete})> places(
+    PlaceKind kind,
+    GeoPoint point, {
+    String search = '',
+  }) async {
+    final json = await _send(
+      'GET',
+      'places?kind=${kind.name}'
+          '&latitude=${point.latitude}&longitude=${point.longitude}'
+          '&search=${Uri.encodeQueryComponent(search)}',
+      // OpenStreetMap can be slow the first time anyone looks at an area.
+      timeout: const Duration(seconds: 50),
+    );
+    return (
+      places: _list(json, 'places', Bar.fromJson),
+      complete: json['complete'] as bool,
+    );
+  }
+
+  Future<List<Comment>> comments(Bar bar) async => _list(
+    await _send('GET', 'comments.php?${bar.query}'),
     'comments',
     Comment.fromJson,
   );
 
   /// Adds the user's comment, replacing any they already left on this bar.
-  Future<void> postComment(int barId, String text) =>
-      _post('comments.php?barId=$barId', {'text': text});
+  Future<void> postComment(Bar bar, String text) =>
+      _post('comments.php?${bar.query}', {'text': text});
 
   /// Sets the user's rating and returns the bar's new average.
-  Future<Rating> rate(int barId, int stars) async => Rating.fromJson(
-    await _post('ratings.php?barId=$barId', {'stars': stars}),
+  Future<Rating> rate(Bar bar, int stars) async => Rating.fromJson(
+    await _post('ratings.php?${bar.query}', {'stars': stars}),
   );
 
   /// Upcoming events near [point], soonest first.
@@ -81,24 +106,6 @@ class ApiClient {
     'events',
     Event.fromJson,
   );
-
-  /// Pubs and bars on OpenStreetMap that aren't in the app yet. Admins only.
-  Future<List<OsmPlace>> osmPlaces(GeoPoint point, int kilometres) async =>
-      _list(
-        await _send(
-          'GET',
-          'osm/bars?latitude=${point.latitude}&longitude=${point.longitude}'
-              '&kilometres=$kilometres',
-          // The server waits up to 35 seconds for OpenStreetMap.
-          timeout: const Duration(seconds: 40),
-        ),
-        'places',
-        OsmPlace.fromJson,
-      );
-
-  /// Adds places by their id and returns how many were new. Admins only.
-  Future<int> addOsmPlaces(List<String> ids) async =>
-      (await _post('osm/bars', {'ids': ids}))['added'] as int;
 
   Login _login(Map<String, dynamic> json) => (
     token: json['token'] as String,

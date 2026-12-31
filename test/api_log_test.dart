@@ -43,14 +43,20 @@ void main() {
     final api = client(
       (_) async => http.Response('<html>Bad gateway</html>', 502),
     );
-    await expectLater(api.bars(), throwsA(isA<ApiException>()));
+    await expectLater(
+      api.savedPlaces(PlaceKind.bar),
+      throwsA(isA<ApiException>()),
+    );
     expect(lines, [
-      '[api] GET bars.php -> 502',
+      '[api] GET bars.php?kind=bar -> 502',
       '[api] <html>Bad gateway</html>',
     ]);
     lines.clear();
     final down = client((_) => throw http.ClientException('down'));
-    await expectLater(down.bars(), throwsA(isA<ApiException>()));
+    await expectLater(
+      down.savedPlaces(PlaceKind.bar),
+      throwsA(isA<ApiException>()),
+    );
     expect(lines.single, contains('down'));
   });
 }

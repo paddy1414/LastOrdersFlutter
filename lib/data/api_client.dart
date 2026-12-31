@@ -71,6 +71,16 @@ class ApiClient {
     await _post('ratings.php?barId=$barId', {'stars': stars}),
   );
 
+  /// Upcoming events near [point], soonest first.
+  Future<List<Event>> events(GeoPoint point) async => _list(
+    await _send(
+      'GET',
+      'events?latitude=${point.latitude}&longitude=${point.longitude}',
+    ),
+    'events',
+    Event.fromJson,
+  );
+
   Login _login(Map<String, dynamic> json) => (
     token: json['token'] as String,
     user: User.fromJson(json['user'] as Map<String, dynamic>),

@@ -4,8 +4,7 @@ import '../data/models.dart';
 import '../data/nearby.dart';
 import '../services.dart';
 import '../widgets/async_view.dart';
-import '../widgets/bar_image.dart';
-import '../widgets/stars.dart';
+import '../widgets/bar_cover.dart';
 import 'bar_detail_screen.dart';
 
 typedef _Loaded = ({List<Nearby<Bar>> bars, bool located});
@@ -58,6 +57,7 @@ class _BarListScreenState extends State<BarListScreen> {
       title: const Text('Bars around you'),
       actions: [
         TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
           onPressed: () => setState(() => _byRating = !_byRating),
           icon: const Icon(Icons.sort),
           label: Text(_byRating ? 'Rating' : 'Distance'),
@@ -80,21 +80,34 @@ class _BarListScreenState extends State<BarListScreen> {
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _refresh,
-                child: ListView.builder(
+                child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
                   itemCount: bars.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 14),
                   itemBuilder: (context, index) {
                     final bar = bars[index];
-                    return ListTile(
-                      leading: BarImage(
-                        bar.item.pictureUrl,
-                        width: 48,
-                        height: 48,
+                    return MergeSemantics(
+                      child: Card(
+                        child: Stack(
+                          children: [
+                            BarCover(
+                              bar: bar.item,
+                              rating: bar.item.rating,
+                              distanceLabel: bar.distanceLabel,
+                            ),
+                            // On top, so the ripple shows over the photo.
+                            Positioned.fill(
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: InkWell(
+                                  onTap: () => _open(bar, loaded.located),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      title: Text(bar.item.name),
-                      subtitle: RatingLabel(bar.item.rating),
-                      trailing: Text(bar.distanceLabel),
-                      onTap: () => _open(bar, loaded.located),
                     );
                   },
                 ),

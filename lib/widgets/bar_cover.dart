@@ -1,0 +1,99 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/models.dart';
+import '../theme.dart';
+import 'bar_image.dart';
+import 'stars.dart';
+
+/// A bar's photo with its name and rating over it.
+class BarCover extends StatelessWidget {
+  const BarCover({
+    super.key,
+    required this.bar,
+    required this.rating,
+    this.distanceLabel = '',
+    this.height = 190,
+  });
+
+  final Bar bar;
+  final Rating rating;
+  final String distanceLabel;
+
+  /// Grows if large text needs more room.
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: height),
+    child: Stack(
+      alignment: Alignment.bottomLeft,
+      children: [
+        Positioned.fill(child: BarImage(bar.pictureUrl)),
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.25, 0.65, 1],
+                colors: [Colors.transparent, Colors.black54, Colors.black87],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 72, 16, 14),
+          child: DefaultTextStyle.merge(
+            style: const TextStyle(color: Colors.white, fontSize: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 2,
+              children: [
+                Text(
+                  bar.name,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (bar.address.isNotEmpty)
+                  Text(
+                    bar.address,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                RatingLabel(rating),
+              ],
+            ),
+          ),
+        ),
+        if (distanceLabel.isNotEmpty)
+          Positioned(top: 12, right: 12, child: Pill(distanceLabel)),
+      ],
+    ),
+  );
+}
+
+/// A small gold label.
+class Pill extends StatelessWidget {
+  const Pill(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const ShapeDecoration(color: gold, shape: StadiumBorder()),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: indigo,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
+}

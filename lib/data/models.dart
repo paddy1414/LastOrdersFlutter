@@ -105,20 +105,46 @@ class Event {
   const Event({
     required this.title,
     required this.start,
+    this.hasTime = true,
+    this.venue = '',
     this.address = '',
-    this.city = '',
-    this.region = '',
-    this.country = '',
     this.description = '',
+    this.pictureUrl = '',
+    this.webUrl = '',
     this.location,
   });
 
+  factory Event.fromJson(Map<String, dynamic> json) {
+    final latitude = json['latitude'] as num?;
+    final longitude = json['longitude'] as num?;
+    return Event(
+      title: json['title'] as String,
+      start: DateTime.parse(json['start'] as String),
+      hasTime: json['hasTime'] as bool,
+      venue: json['venue'] as String,
+      address: json['address'] as String,
+      description: json['description'] as String,
+      pictureUrl: json['pictureUrl'] as String,
+      webUrl: json['webUrl'] as String,
+      location: latitude == null || longitude == null
+          ? null
+          : GeoPoint(latitude.toDouble(), longitude.toDouble()),
+    );
+  }
+
   final String title;
+
+  /// In the venue's local time.
   final DateTime start;
+
+  /// False when only the date has been announced.
+  final bool hasTime;
+  final String venue;
   final String address;
-  final String city;
-  final String region;
-  final String country;
   final String description;
+  final String pictureUrl;
+
+  /// Where to read more or buy tickets.
+  final String webUrl;
   final GeoPoint? location;
 }

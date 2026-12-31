@@ -38,6 +38,9 @@ void main() {
     final comment = (await api.comments(bar.id)).first;
     expect((comment.author, comment.text), ("Zoë O'Live", 'Lovely 🍺'));
 
+    // Checks that the reply can be read; there may be no events.
+    await api.events(bar.location!);
+
     await api.logout();
     var expired = false;
     api.onSessionExpired = () => expired = true;

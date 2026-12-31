@@ -5,7 +5,9 @@ import 'data/api_client.dart';
 import 'data/session.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 import 'services.dart';
+import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +33,7 @@ class LastOrdersApp extends StatefulWidget {
 
 class _LastOrdersAppState extends State<LastOrdersApp> {
   final _navigator = GlobalKey<NavigatorState>();
+  bool _splashDone = false;
 
   @override
   void initState() {
@@ -54,29 +57,26 @@ class _LastOrdersAppState extends State<LastOrdersApp> {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Last Orders',
     navigatorKey: _navigator,
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
+    theme: appTheme(Brightness.light),
+    darkTheme: appTheme(Brightness.dark),
     home: ListenableBuilder(
       listenable: widget.session,
       builder: (context, _) {
-        if (!widget.session.isRestored) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+        final Widget screen;
+        if (!_splashDone || !widget.session.isRestored) {
+          screen = SplashScreen(
+            onDone: () => setState(() => _splashDone = true),
           );
+        } else if (widget.session.user == null) {
+          screen = const LoginScreen();
+        } else {
+          screen = const HomeScreen();
         }
-        return widget.session.user == null
-            ? const LoginScreen()
-            : const HomeScreen();
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          child: screen,
+        );
       },
-    ),
-  );
-
-  // The Android app's indigo and pink.
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF3F51B5),
-      tertiary: const Color(0xFFFF4081),
-      brightness: brightness,
     ),
   );
 }

@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../theme.dart';
 
-/// A read-only average, rounded to the nearest half star.
+/// A read-only average, rounded to the nearest half star. For dark backgrounds.
 class RatingLabel extends StatelessWidget {
   const RatingLabel(this.rating, {super.key});
 
@@ -28,7 +29,7 @@ class RatingLabel extends StatelessWidget {
                   ? Icons.star_half
                   : Icons.star_border,
               size: 18,
-              color: Colors.amber.shade700,
+              color: gold,
             ),
           const SizedBox(width: 4),
           Text('${average.toStringAsFixed(1)} (${rating.count})'),

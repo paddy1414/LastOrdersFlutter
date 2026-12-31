@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/api_client.dart';
 import '../services.dart';
 import '../widgets/async_view.dart';
+import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -66,70 +67,83 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Last Orders')),
     body: Form(
       key: _form,
       child: AutofillGroup(
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            if (_registering) ...[
-              TextFormField(
-                key: const Key('firstName'),
-                controller: _firstName,
-                decoration: const InputDecoration(labelText: 'First name'),
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.givenName],
-                validator: _required,
-              ),
-              TextFormField(
-                key: const Key('lastName'),
-                controller: _lastName,
-                decoration: const InputDecoration(labelText: 'Last name'),
-                textCapitalization: TextCapitalization.words,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.familyName],
-                validator: _required,
-              ),
-            ],
-            TextFormField(
-              key: const Key('email'),
-              controller: _email,
-              decoration: const InputDecoration(labelText: 'Email'),
-              keyboardType: TextInputType.emailAddress,
-              autocorrect: false,
-              textInputAction: TextInputAction.next,
-              autofillHints: const [AutofillHints.email],
-              validator: _validEmail,
+            const BrandHeader(
+              title: 'Last Orders',
+              subtitle: 'Find your next local',
             ),
-            TextFormField(
-              key: const Key('password'),
-              controller: _password,
-              decoration: const InputDecoration(labelText: 'Password'),
-              obscureText: true,
-              textInputAction: TextInputAction.done,
-              autofillHints: [
-                _registering
-                    ? AutofillHints.newPassword
-                    : AutofillHints.password,
-              ],
-              validator: _validPassword,
-              onFieldSubmitted: (_) => _submit(),
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: Text(_registering ? 'Create account' : 'Log in'),
-            ),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => setState(() => _registering = !_registering),
-              child: Text(
-                _registering
-                    ? 'I already have an account'
-                    : 'Register a new account',
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  if (_registering) ...[
+                    TextFormField(
+                      key: const Key('firstName'),
+                      controller: _firstName,
+                      decoration: const InputDecoration(
+                        labelText: 'First name',
+                      ),
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.givenName],
+                      validator: _required,
+                    ),
+                    TextFormField(
+                      key: const Key('lastName'),
+                      controller: _lastName,
+                      decoration: const InputDecoration(labelText: 'Last name'),
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.familyName],
+                      validator: _required,
+                    ),
+                  ],
+                  TextFormField(
+                    key: const Key('email'),
+                    controller: _email,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                    keyboardType: TextInputType.emailAddress,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.email],
+                    validator: _validEmail,
+                  ),
+                  TextFormField(
+                    key: const Key('password'),
+                    controller: _password,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                    obscureText: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: [
+                      _registering
+                          ? AutofillHints.newPassword
+                          : AutofillHints.password,
+                    ],
+                    validator: _validPassword,
+                    onFieldSubmitted: (_) => _submit(),
+                  ),
+                  FilledButton(
+                    onPressed: _busy ? null : _submit,
+                    child: Text(_registering ? 'Create account' : 'Log in'),
+                  ),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _registering = !_registering),
+                    child: Text(
+                      _registering
+                          ? 'I already have an account'
+                          : 'Register a new account',
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

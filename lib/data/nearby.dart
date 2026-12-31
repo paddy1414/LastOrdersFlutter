@@ -6,6 +6,9 @@ import 'models.dart';
 class Nearby<T> {
   const Nearby(this.item, this.distanceMetres);
 
+  Nearby.from(GeoPoint? here, this.item, GeoPoint? location)
+    : distanceMetres = _distance(here, location);
+
   final T item;
   final double? distanceMetres;
 
@@ -24,7 +27,7 @@ List<Nearby<T>> sortByDistance<T>(
   GeoPoint? Function(T) locationOf,
 ) {
   final result = [
-    for (final item in items) Nearby(item, _distance(from, locationOf(item))),
+    for (final item in items) Nearby.from(from, item, locationOf(item)),
   ];
   return _stableSort(
     result,

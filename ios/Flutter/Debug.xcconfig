@@ -1,3 +1,1 @@
 #include "Generated.xcconfig"
-// Optional: contains MAPS_API_KEY=... and is not committed.
-#include? "Secrets.xcconfig"

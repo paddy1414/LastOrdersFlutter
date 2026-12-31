@@ -36,12 +36,7 @@ class BarDetailScreen extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         children: [
           _ProfileTab(bar),
-          MapTab(
-            title: bar.name,
-            snippet: bar.phone,
-            location: bar.location,
-            showUser: showUser,
-          ),
+          MapTab(location: bar.location, showUser: showUser),
           CommentsTab(bar: bar),
         ],
       ),

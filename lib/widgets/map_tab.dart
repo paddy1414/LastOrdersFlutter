@@ -1,20 +1,18 @@
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../data/models.dart';
+import '../services.dart';
+import '../theme.dart';
 import 'async_view.dart';
+import 'osm_credit.dart';
 
+/// Shows a place, and the user if their location is known.
 class MapTab extends StatefulWidget {
-  const MapTab({
-    super.key,
-    required this.title,
-    required this.location,
-    required this.showUser,
-    this.snippet = '',
-  });
+  const MapTab({super.key, required this.location, required this.showUser});
 
-  final String title;
-  final String snippet;
   final GeoPoint? location;
 
   /// Only true once location permission has been granted.
@@ -25,47 +23,93 @@ class MapTab extends StatefulWidget {
 }
 
 class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
-  bool _satellite = false;
+  GeoPoint? _user;
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showUser && widget.location != null) _findUser();
+  }
+
+  Future<void> _findUser() async {
+    final user = await Services.of(context).location.current();
+    if (mounted) setState(() => _user = user);
+  }
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final location = widget.location;
     if (location == null) return const Message('No map location is available.');
-    final target = LatLng(location.latitude, location.longitude);
-    return Stack(
+    final place = LatLng(location.latitude, location.longitude);
+    final user = _user;
+    return FlutterMap(
+      options: MapOptions(
+        initialCenter: place,
+        initialZoom: 16,
+        minZoom: 3,
+        maxZoom: 19,
+        // Turning the map by accident is easy and hard to undo.
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
+      ),
       children: [
-        GoogleMap(
-          initialCameraPosition: CameraPosition(target: target, zoom: 14),
-          mapType: _satellite ? MapType.satellite : MapType.normal,
-          myLocationEnabled: widget.showUser,
-          myLocationButtonEnabled: widget.showUser,
-          markers: {
-            Marker(
-              markerId: const MarkerId('place'),
-              position: target,
-              icon: BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueRose,
+        TileLayer(
+          urlTemplate: mapTileUrl,
+          maxNativeZoom: 19,
+          // OpenStreetMap blocks apps that don't say who they are.
+          userAgentPackageName: 'com.pdesigns.last_orders',
+        ),
+        MarkerLayer(
+          markers: [
+            if (user != null)
+              Marker(
+                point: LatLng(user.latitude, user.longitude),
+                width: 20,
+                height: 20,
+                child: const _UserDot(),
               ),
-              infoWindow: InfoWindow(
-                title: widget.title,
-                snippet: widget.snippet,
+            Marker(
+              point: place,
+              width: 48,
+              height: 48,
+              // The tip of the pin is on the place.
+              alignment: Alignment.topCenter,
+              child: const Icon(
+                Icons.location_on,
+                size: 48,
+                color: indigo,
+                semanticLabel: 'The place',
               ),
             ),
-          },
+          ],
         ),
-        Positioned(
-          left: 12,
-          top: 12,
-          child: FilledButton.tonal(
-            onPressed: () => setState(() => _satellite = !_satellite),
-            child: Text(_satellite ? 'Normal view' : 'Satellite view'),
-          ),
+        const Align(
+          alignment: Alignment.bottomRight,
+          child: SafeArea(child: OsmCredit.onMap()),
         ),
       ],
     );
   }
+}
+
+class _UserDot extends StatelessWidget {
+  const _UserDot();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'You',
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.blue,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+      ),
+    ),
+  );
 }

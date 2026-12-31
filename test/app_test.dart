@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:last_orders/widgets/bar_cover.dart';
 
 import 'fakes.dart';
 
@@ -82,6 +83,10 @@ void main() {
     await tester.pumpAndSettle();
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Near'), lessThan(top('Far')));
+    final screen = tester.getSize(find.byType(Scaffold).last).width;
+    for (final card in find.byType(BarCover).evaluate()) {
+      expect(card.size, Size(screen - 32, 200));
+    }
 
     await tester.tap(find.text('Distance'));
     await tester.pumpAndSettle();

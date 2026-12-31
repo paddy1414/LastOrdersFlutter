@@ -12,7 +12,11 @@ class BarImage extends StatelessWidget {
 
   static const _fallback = DecoratedBox(
     decoration: BoxDecoration(gradient: indigoGradient),
-    child: Center(child: Icon(Icons.local_bar, size: 64, color: gold)),
+    // Above the middle, clear of the name on a BarCover.
+    child: Align(
+      alignment: Alignment(0, -0.6),
+      child: Icon(Icons.local_bar, size: 56, color: gold),
+    ),
   );
 
   @override

@@ -8,6 +8,7 @@ import '../services.dart';
 import '../theme.dart';
 import 'async_view.dart';
 import 'osm_credit.dart';
+import 'satellite_map.dart';
 
 /// Shows a place, and the user if their location is known.
 class MapTab extends StatefulWidget {
@@ -24,6 +25,8 @@ class MapTab extends StatefulWidget {
 
 class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
   GeoPoint? _user;
+  bool _canShowSatellite = false;
+  bool _satellite = false;
 
   @override
   bool get wantKeepAlive => true;
@@ -31,7 +34,9 @@ class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.showUser && widget.location != null) _findUser();
+    if (widget.location == null) return;
+    if (widget.showUser) _findUser();
+    _checkForSatellite();
   }
 
   Future<void> _findUser() async {
@@ -39,11 +44,37 @@ class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
     if (mounted) setState(() => _user = user);
   }
 
+  Future<void> _checkForSatellite() async {
+    final canShow = await hasGoogleMapsKey();
+    if (mounted) setState(() => _canShowSatellite = canShow);
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
     final location = widget.location;
     if (location == null) return const Message('No map location is available.');
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: _satellite
+              ? SatelliteMap(location: location, showUser: widget.showUser)
+              : _streets(location),
+        ),
+        if (_canShowSatellite)
+          Positioned(
+            left: 12,
+            top: 12,
+            child: FilledButton.tonal(
+              onPressed: () => setState(() => _satellite = !_satellite),
+              child: Text(_satellite ? 'Map view' : 'Satellite view'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _streets(GeoPoint location) {
     final place = LatLng(location.latitude, location.longitude);
     final user = _user;
     return FlutterMap(

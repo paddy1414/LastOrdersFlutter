@@ -20,13 +20,11 @@ Release builds on Android need an `https://` server.
 
 Debug builds print every server reply to this console, on lines starting `[api]`.
 
-### Google Maps key
+### Maps
 
-Create a key with the Maps SDK for Android and iOS enabled, and restrict it to
-this app. Neither of these files is committed:
-
-- Android: add `MAPS_API_KEY=...` to `android/local.properties`
-- iOS: create `ios/Flutter/Secrets.xcconfig` containing `MAPS_API_KEY=...`
+Maps come from OpenStreetMap and need no key. Its [tile policy](https://operations.osmfoundation.org/policies/tiles/)
+allows normal viewing, but not downloading areas for offline use, and gives no guarantees. For heavy use, point
+`MAP_TILE_URL` in `lib/config.dart` at a paid provider.
 
 ## Tests
 

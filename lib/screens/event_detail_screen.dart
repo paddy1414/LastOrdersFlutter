@@ -96,11 +96,7 @@ class EventDetailScreen extends StatelessWidget {
               ],
             ),
             // The list only loads events once location has been granted.
-            MapTab(
-              title: event.title,
-              location: event.location,
-              showUser: true,
-            ),
+            MapTab(location: event.location, showUser: true),
           ],
         ),
       ),

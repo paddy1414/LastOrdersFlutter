@@ -295,4 +295,17 @@ void main() {
     expect(rating.url.queryParameters, {'osmId': 'node/7'});
     expect(find.text('3.5 (2)'), findsOneWidget);
   });
+
+  testWidgets('shows a place and the user on a map', (tester) async {
+    await pumpApp(tester, server, store: MemoryStore(savedSession));
+    await tester.tap(find.text('Bars around you'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Near'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Map'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('The place'), findsOneWidget);
+    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

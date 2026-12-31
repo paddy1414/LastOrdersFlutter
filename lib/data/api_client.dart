@@ -74,7 +74,7 @@ class ApiClient {
           '&latitude=${point.latitude}&longitude=${point.longitude}'
           '&search=${Uri.encodeQueryComponent(search)}',
       // OpenStreetMap can be slow the first time anyone looks at an area.
-      timeout: const Duration(seconds: 50),
+      timeout: const Duration(seconds: 90),
     );
     return (
       places: _list(json, 'places', Bar.fromJson),

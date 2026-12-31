@@ -18,6 +18,8 @@ The default server address is in `lib/config.dart`. To use another one:
 
 Release builds on Android need an `https://` server.
 
+Debug builds print every server reply to this console, on lines starting `[api]`.
+
 ### Google Maps key
 
 Create a key with the Maps SDK for Android and iOS enabled, and restrict it to

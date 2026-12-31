@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'models.dart';
@@ -119,14 +120,19 @@ class ApiClient {
           .then(http.Response.fromStream)
           .timeout(timeout);
     } on TimeoutException {
+      _log('$method $path -> no reply within ${timeout.inSeconds}s');
       throw const ApiException('The server took too long to respond.');
-    } on Exception {
+    } on Exception catch (e) {
+      _log('$method $path -> $e');
       throw const ApiException("Can't reach the server.");
     }
 
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    _log('$method $path -> ${response.statusCode}\n$text');
+
     Object? json;
     try {
-      json = jsonDecode(utf8.decode(response.bodyBytes));
+      json = jsonDecode(text);
     } on FormatException {
       json = null;
     }
@@ -140,5 +146,19 @@ class ApiClient {
     throw ApiException(
       message is String ? message : 'The server sent an unexpected response.',
     );
+  }
+
+  /// Prints to the `flutter run` console, in debug builds only. Leaves out the
+  /// login token, as anyone holding it could use the account.
+  void _log(String message) {
+    if (!kDebugMode) return;
+    final safe = message.replaceAll(
+      RegExp(r'"token"\s*:\s*"[^"]*"'),
+      '"token":"(hidden)"',
+    );
+    // Android cuts off long lines.
+    for (final part in RegExp(r'.{1,800}', unicode: true).allMatches(safe)) {
+      debugPrint('[api] ${part[0]}');
+    }
   }
 }
